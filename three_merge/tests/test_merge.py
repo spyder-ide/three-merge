@@ -128,3 +128,50 @@ def test_triple_addition():
 
     merged = merge(target, source, base)
     assert merged == expected
+
+
+def test_trailing_addition_and_deletion():
+    base = 'abcde'
+    source = 'abcdef'
+    target = 'abde'
+    expected = 'abdef'
+    merged = merge(source, target, base)
+    assert merged == expected
+
+    merged = merge(target, source, base)
+    assert merged == expected
+
+
+def test_equal_length_deletion_and_preserved():
+    base = 'abcde'
+    source = 'abcdef'
+    target = 'abd'
+    expected = 'abdf'
+    merged = merge(source, target, base)
+    assert merged == expected
+
+    merged = merge(target, source, base)
+    assert merged == expected
+
+
+def test_exact_invariant_match_followed_by_conflict():
+    base = 'abcdexyz'
+    source = 'abcdefxyz'
+    target = 'abdegxyz'
+    merged = merge(source, target, base)
+    assert merged == 'abde<<<<<<< ++ f ======= ++ g >>>>>>>xyz'
+
+    merged = merge(target, source, base)
+    assert merged == 'abde<<<<<<< ++ g ======= ++ f >>>>>>>xyz'
+
+
+def test_conflict_exact_preserved_match_followed_by_addition():
+    base = '12345'
+    source = '1235'
+    target = '123a4b5'
+    expected = '123<<<<<<< ++ a ======= -- 4 >>>>>>>b5'
+    merged = merge(source, target, base)
+    assert merged == expected
+
+    merged = merge(target, source, base)
+    assert merged == expected
