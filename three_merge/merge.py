@@ -63,11 +63,15 @@ def merge(source: str, target: str, base: str) -> str:
                             invariant = ''
                             advance = False
                             target = next(diff2, None)
-                        else:
+                        elif len(invariant) < len(target_text):
                             target_text = target_text[len(invariant):]
                             composed_text.append(invariant)
                             invariant = ''
                             target = (target_status, target_text)
+                        else:
+                            composed_text.append(invariant)
+                            invariant = ''
+                            target = next(diff2, None)
                 if advance:
                     source = next(diff1, None)
             elif len(source_text) < len(target_text):
@@ -76,7 +80,7 @@ def merge(source: str, target: str, base: str) -> str:
                 composed_text.append(source_text)
                 _, (_, invariant) = DIFFER.diff_main(source_text, target_text)
                 source = next(diff1, None)
-                while invariant != '' and target is not None:
+                while invariant != '' and source is not None:
                     # Apply source changes until invariant is preserved
                     source_status, source_text = source
                     if source_status == DELETION:
@@ -101,11 +105,15 @@ def merge(source: str, target: str, base: str) -> str:
                             invariant = ''
                             advance = False
                             source = next(diff1, None)
-                        else:
+                        elif len(invariant) < len(source_text):
                             source_text = source_text[len(invariant):]
                             composed_text.append(invariant)
                             invariant = ''
                             source = (source_status, source_text)
+                        else:
+                            composed_text.append(invariant)
+                            invariant = ''
+                            source = next(diff1, None)
                 if advance:
                     target = next(diff2, None)
             else:
@@ -133,6 +141,9 @@ def merge(source: str, target: str, base: str) -> str:
                 source_text = source_text[len(target_text):]
                 source = (source_status, source_text)
                 target = next(diff2, None)
+            else:
+                source = next(diff1, None)
+                target = next(diff2, None)
         elif source_status == PRESERVED and target_status == DELETION:
             if len(source_text) > len(target_text):
                 # Take source text, remove the corresponding part from target
@@ -144,6 +155,9 @@ def merge(source: str, target: str, base: str) -> str:
                 target_text = target_text[len(source_text):]
                 target = (target_status, target_text)
                 source = next(diff1, None)
+            else:
+                source = next(diff1, None)
+                target = next(diff2, None)
         elif source_status == DELETION and target_status == ADDITION:
             # Merge conflict
             composed_text.append('<<<<<<< ++ {0} '.format(target_text))
@@ -155,7 +169,10 @@ def merge(source: str, target: str, base: str) -> str:
                 target_status, target_text = target
                 if target_text.startswith(source_text):
                     target_text = target_text[len(source_text):]
-                    target = (target_status, target_text)
+                    if target_text:
+                        target = (target_status, target_text)
+                    else:
+                        target = next(diff2, None)
         elif source_status == ADDITION and target_status == DELETION:
             # Merge conflict
             composed_text.append('<<<<<<< ++ {0} '.format(source_text))
@@ -167,7 +184,10 @@ def merge(source: str, target: str, base: str) -> str:
                 source_status, source_text = source
                 if source_text.startswith(target_text):
                     source_text = source_text[len(target_text):]
-                    source = (source_status, source_text)
+                    if source_text:
+                        source = (source_status, source_text)
+                    else:
+                        source = next(diff1, None)
         elif source_status == ADDITION and target_status == ADDITION:
             # Possible merge conflict
             if len(source_text) >= len(target_text):
@@ -227,7 +247,7 @@ def merge(source: str, target: str, base: str) -> str:
 
     while target is not None:
         target_status, target_text = target
-        assert target_status == ADDITION or source_status == PRESERVED
+        assert target_status == ADDITION or target_status == PRESERVED
         if target_status == ADDITION:
             composed_text.append(target_text)
         target = next(diff2, None)
